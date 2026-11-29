@@ -1,7 +1,6 @@
 # Scarlet-Table — Integração com o Scarlet (Fase 1)
 
-Status: **implementado na branch `scarlet-table/fase-1`**, testado localmente. Ainda **não** está no
-banco de produção nem no site publicado (veja "Como publicar").
+Status: **publicado** (PR #1, 29/11/2026). Migration aplicada no Storm-Breakers e testada no preview.
 
 ---
 
@@ -124,3 +123,80 @@ Alterados:
 5. **Testes de interface usam o Supabase simulado.** Eles conferem a tela e as chamadas, não o banco
    real; o banco é conferido pelos testes SQL. O teste de ponta a ponta com o banco real fica para o
    preview da Vercel, depois de aplicar a migration.
+
+---
+
+# Fase 2 — Gerenciar mesas
+
+Status: **implementado na branch `scarlet-table/fase-2`**, testado localmente.
+
+## 9. O que a Fase 2 entrega
+
+- **Página da mesa** (`/mesas/:id`), aberta pelos cartões do painel, com abas:
+  - **Participantes** (todos): lista com papel e selo de dono. O mestre muda papéis, tira pessoas e
+    (se for o dono) transfere a mesa. Quem não é dono pode **sair da mesa**.
+  - **Convites** (mestre): criar convite de jogador ou observador, válido por 1, 7 ou 30 dias; copiar o
+    link; cancelar; ver os antigos (vencidos, esgotados, cancelados).
+  - **Configurações** (mestre): nome, descrição, sistema de RPG e capa (link https ou envio de imagem);
+    arquivar/reabrir; duplicar e excluir (só o dono).
+  - **Histórico** (mestre): tudo o que aconteceu na mesa, em frases, com data.
+- **Sessão**: o mestre inicia, encerra e reabre a sessão. Por enquanto é só o estado da mesa (aparece no
+  painel como "Sessão em andamento"); a tela da sessão com o mapa vem nas Fases 5 e 6.
+- **Link de convite**: `/mesas?convite=CÓDIGO` abre o painel com o código preenchido; ao entrar, a
+  pessoa vai direto para a mesa.
+- Campanhas: criar, editar e apagar continuam nas telas do Travellers (`/campaigns`), sem duplicação.
+  Apagar uma campanha apaga as mesas dela (com participantes, convites e histórico).
+
+## 10. Regras novas
+
+| Quem | Pode |
+|---|---|
+| **Dono** (quem criou a mesa, ou quem a recebeu por transferência; o mestre da campanha e o ADM também valem como dono) | tudo do mestre + **excluir, duplicar e transferir** |
+| **Mestre** (inclui co-mestre) | editar, arquivar/reabrir, iniciar/encerrar sessão, convidar, mudar papéis, tirar participantes, ver o histórico |
+| Jogador / observador | ver a mesa e os participantes; sair da mesa |
+
+- O dono **não pode ser tirado, rebaixado nem sair** sem antes transferir a mesa.
+- Mesa arquivada não inicia sessão; arquivar encerra a sessão em andamento.
+- A capa só aceita link `https://` (nada de `javascript:` ou `data:`).
+- O histórico é escrito sozinho pelo banco (gatilhos); ninguém escreve nele direto, e só mestres leem.
+
+## 11. Funções novas (API)
+
+| Função | Quem pode | Faz |
+|---|---|---|
+| `st_update_table(p_table, p_name, p_description, p_cover_image, p_rpg_system)` | mestre | edita a mesa |
+| `st_set_archived(p_table, p_archived)` | mestre | arquiva ou reabre |
+| `st_set_session_state(p_table, p_state)` | mestre | `live` (inicia/reabre) ou `ended` (encerra) |
+| `st_duplicate_table(p_table)` | dono | cria cópia sem participantes; devolve o id |
+| `st_transfer_table(p_table, p_user)` | dono | a pessoa vira mestre e dona |
+| `st_delete_table(p_table)` | dono | exclui de vez |
+| `st_can_own(p_table)` | qualquer logado | diz se a pessoa é dona |
+
+Leitura nova: `st_table_events` (só mestres). As funções `st_set_member_role`, `st_remove_member` e
+`st_leave_table` da Fase 1 foram ajustadas para proteger o dono.
+
+Eventos do histórico: `table_created`, `table_duplicated`, `table_updated`, `table_archived`,
+`table_unarchived`, `session_started`, `session_ended`, `owner_transferred`, `member_joined`,
+`member_role_changed`, `member_removed`, `member_left`, `invite_created`, `invite_revoked`.
+
+## 12. Como publicar a Fase 2
+
+1. Supabase Storm-Breakers → SQL Editor → colar `supabase/migrations/202611301200_scarlet_table_fase2.sql` → Run.
+2. Juntar o PR da branch `scarlet-table/fase-2`.
+
+Se o site for publicado antes da migration, a página da mesa mostra "O Scarlet-Table ainda não foi ativado" (as funções novas
+ainda não existem); o painel `/mesas` continua funcionando.
+
+## 13. Testes da Fase 2
+
+- Banco: **88** no total (os 46 da Fase 1 rodando sobre o banco já com a Fase 2 + 42 novos), com as
+  duas migrations aplicadas duas vezes.
+- Lógica: **15** (Vitest). Interface: **16** (Playwright, Supabase simulado), rodados duas vezes seguidas.
+
+## 14. Pendências
+
+1. **Arquivar campanha** não existe no Travellers. Fazer isso mexe nas telas de campanha do Travellers;
+   fica para decisão sua.
+2. A capa da mesa usa o bucket público `uploads` (como a capa da campanha): quem tiver o link da imagem
+   consegue vê-la. Documentos secretos terão armazenamento privado (Fase 10).
+3. O **co-mestre ainda não lê fichas** (pendência da Fase 1, resolve na Fase 3).

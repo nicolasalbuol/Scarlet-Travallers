@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countTablesByCampaign, normalizeCode } from "@/table/lib/tables";
+import { countTablesByCampaign, describeEvent, inviteLink, inviteStatus, normalizeCode } from "@/table/lib/tables";
 import { TableApiError } from "@/table/api/tables";
 
 describe("normalizeCode", () => {
@@ -40,5 +40,37 @@ describe("TableApiError", () => {
     const e = new TableApiError({ code: "P0001", message: "só o mestre pode convidar" });
     expect(e.notInstalled).toBe(false);
     expect(e.message).toBe("só o mestre pode convidar");
+  });
+});
+
+describe("inviteLink", () => {
+  it("monta o link do painel com o código", () => {
+    expect(inviteLink("ABCD2345", "https://site.test")).toBe("https://site.test/mesas?convite=ABCD2345");
+  });
+  it("sem código, sem link", () => {
+    expect(inviteLink("", "https://site.test")).toBe("");
+  });
+});
+
+describe("inviteStatus", () => {
+  const now = new Date("2026-11-30T12:00:00Z");
+  const base = { expires_at: "2026-12-01T00:00:00Z", uses: 0, max_uses: 20, revoked_at: null };
+  it("ativo", () => expect(inviteStatus(base, now)).toBe("active"));
+  it("vencido", () => expect(inviteStatus({ ...base, expires_at: "2026-11-30T11:59:59Z" }, now)).toBe("expired"));
+  it("esgotado", () => expect(inviteStatus({ ...base, uses: 20 }, now)).toBe("used_up"));
+  it("cancelado vale mais que tudo", () =>
+    expect(inviteStatus({ ...base, uses: 20, revoked_at: "2026-11-29T00:00:00Z" }, now)).toBe("revoked"));
+});
+
+describe("describeEvent", () => {
+  it("frases do histórico", () => {
+    expect(describeEvent({ actor_name: "Ana", kind: "table_updated", detail: { fields: ["nome", "capa"] } })).toBe("Ana editou nome, capa");
+    expect(describeEvent({ actor_name: "Ana", kind: "member_role_changed", detail: { name: "Beto", from: "player", to: "master" } }))
+      .toBe("Ana mudou Beto de jogador para mestre");
+    expect(describeEvent({ actor_name: "Beto", kind: "member_joined", detail: { name: "Beto", role: "observer" } })).toBe("Beto entrou como observador");
+    expect(describeEvent({ actor_name: "", kind: "session_started", detail: {} })).toBe("Alguém iniciou a sessão");
+  });
+  it("tipo desconhecido não quebra", () => {
+    expect(describeEvent({ actor_name: "Ana", kind: "algo_novo" })).toBe("Ana: algo_novo");
   });
 });

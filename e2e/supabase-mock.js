@@ -22,9 +22,10 @@ export async function signIn(page, user = ME) {
 
 /**
  * rpc: { nome_da_funcao: (body) => ({ status, json }) | valor }  · records: linhas de `records`.
+ * rows: { st_tables: () => [...], st_table_members: () => [...], ... } (funções: o teste pode mudar os dados).
  * Devolve `calls`, com cada chamada de RPC feita ({ name, body }).
  */
-export async function mockSupabase(page, { user = ME, records = [], rpc = {} } = {}) {
+export async function mockSupabase(page, { user = ME, records = [], rpc = {}, rows = {} } = {}) {
   const calls = [];
   await page.route(/fonts\.(googleapis|gstatic)\.com|media\.base44\.com/, (route) => route.abort());
   await page.route(`${PROJECT}/**`, async (route) => {
@@ -39,10 +40,23 @@ export async function mockSupabase(page, { user = ME, records = [], rpc = {} } =
       const row = { full_name: user.name, role: "user" };
       return json((req.headers().accept || "").includes("vnd.pgrst.object") ? row : [row]);
     }
+    const wantsObject = (req.headers().accept || "").includes("vnd.pgrst.object");
+    // Filtros simples "coluna=eq.valor", como o supabase-js manda.
+    const filtered = (list) =>
+      list.filter((r) =>
+        [...url.searchParams].every(([k, v]) => !v.startsWith("eq.") || String(r[k]) === v.slice(3) || r[k] === undefined)
+      );
+    const answer = (list) => {
+      if (!wantsObject) return json(list);
+      return list.length ? json(list[0]) : json({ code: "PGRST116", message: "0 rows" }, 406);
+    };
     if (url.pathname === "/rest/v1/records") {
       const entity = (url.searchParams.get("entity") || "").replace(/^eq\./, "");
-      return json(records.filter((r) => !entity || r.entity === entity));
+      const id = (url.searchParams.get("id") || "").replace(/^eq\./, "");
+      return answer(records.filter((r) => (!entity || r.entity === entity) && (!id || r.id === id)));
     }
+    const t = url.pathname.match(/^\/rest\/v1\/(st_\w+)$/);
+    if (t && rows[t[1]]) return answer(filtered(rows[t[1]]()));
     const m = url.pathname.match(/^\/rest\/v1\/rpc\/(\w+)$/);
     if (m && rpc[m[1]]) {
       const body = req.postDataJSON() || {};
