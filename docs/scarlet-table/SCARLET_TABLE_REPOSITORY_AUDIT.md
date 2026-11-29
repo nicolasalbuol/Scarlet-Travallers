@@ -60,7 +60,7 @@ Pontos centrais:
 | Arrastar e soltar | @hello-pangea/dnd | ^17.0.0 |
 | Gráficos | recharts | ^2.15.4 |
 | Lint | ESLint 9 | — |
-| Hospedagem | Vercel (também há `netlify.toml`, não usado) | — |
+| Hospedagem | Vercel (produção) e Netlify (também ligado ao repositório: gera previews dos PRs) | — |
 
 Não existem hoje: tempo real, voz, motor de mapas, editor de texto rico, leitor de PDF próprio
 (o `PdfViewer` usa `<iframe>`), envio de e-mail, IA, Sentry, testes de interface.
@@ -70,7 +70,7 @@ Não existem hoje: tempo real, voz, motor de mapas, editor de texto rico, leitor
 ```
 index.html, public/theme-init.js   tema aplicado antes de carregar (CSP proíbe script embutido)
 vercel.json                        rotas SPA + cabeçalhos de segurança (CSP, HSTS, Permissions-Policy)
-netlify.toml                       cópia dos mesmos cabeçalhos (hospedagem alternativa, sem uso)
+netlify.toml                       mesmos cabeçalhos para o Netlify (ligado ao repositório; gera previews dos PRs)
 download                           ⚠ é o .gitignore com o nome errado (ver Riscos)
 env.example                        VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY
 supabase/schema.sql                banco inteiro (idempotente, colado no SQL Editor)
@@ -239,6 +239,7 @@ como estão.
 | R6 | Repositório público + Scarlet Forge com permissão de escrita. | Alto | GitHub App só com branches/PRs, sem merge, aprovação humana. |
 | R7 | Direções visuais do Figma (pasta Scarlet-Table) foram feitas para um produto independente e conflitam com "reutilizar o design system". | Baixo | Decisão D6. |
 | R8 | Chaves que passaram pelo chat (LiveKit, Anthropic, AWS, Resend, GitHub) seguem ativas. | Médio | Decisão do dono; registrado aqui. |
+| R9 | As variáveis `VITE_SUPABASE_*` da Vercel têm prioridade sobre o endereço escrito no código. Em 29/11/2026 a produção ficou fora do ar por ter `VITE_SUPABASE_URL` de outro projeto com a key do Storm-Breakers (corrigido no mesmo dia). | Alto | URL e key sempre do mesmo projeto; conferir o build publicado depois de mudar variáveis. |
 
 ## 10. Plano técnico de implementação
 
