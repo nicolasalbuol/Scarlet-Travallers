@@ -25,14 +25,14 @@ Detalhes em `SCARLET_TABLE_INTEGRATION.md`.
 - Precisa de você: aplicar a migration no Storm-Breakers (SQL Editor) ou dar acesso pela CLI;
   aprovar o PR.
 
-## Fase 2 — Campanhas e mesas ✅ implementada (falta aplicar a migration e aprovar o PR)
+## Fase 2 — Campanhas e mesas ✅ publicada (PR #2)
 Depende de: Fase 1.
 - Criar, editar, arquivar, excluir mesa; várias mesas por campanha.
 - Convites (código e link), entrada, saída, remoção, troca de papel, transferência de mestre.
 - Histórico de atividades da mesa.
 - Testes: isolamento entre campanhas (um mestre não enxerga a mesa de outro), convites inválidos.
 
-## Fase 3 — Integração com o Scarlet Travellers
+## Fase 3 — Integração com o Scarlet Travellers ✅ implementada (falta aplicar a migration e aprovar o PR)
 Depende de: Fase 2.
 - Escolher uma ficha existente e vinculá-la à mesa (só o dono pode).
 - Painel da ficha dentro da sessão, reutilizando `components/sheet/*` em modo compacto.
