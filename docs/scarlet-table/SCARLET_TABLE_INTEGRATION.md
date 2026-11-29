@@ -128,7 +128,7 @@ Alterados:
 
 # Fase 2 — Gerenciar mesas
 
-Status: **implementado na branch `scarlet-table/fase-2`**, testado localmente.
+Status: **publicado** (PR #2). Migration aplicada no Storm-Breakers e testada no preview.
 
 ## 9. O que a Fase 2 entrega
 
@@ -200,3 +200,76 @@ ainda não existem); o painel `/mesas` continua funcionando.
 2. A capa da mesa usa o bucket público `uploads` (como a capa da campanha): quem tiver o link da imagem
    consegue vê-la. Documentos secretos terão armazenamento privado (Fase 10).
 3. O **co-mestre ainda não lê fichas** (pendência da Fase 1, resolve na Fase 3).
+
+---
+
+# Fase 3 — Fichas do Travellers na mesa
+
+Status: **implementado na branch `scarlet-table/fase-3`**, testado localmente.
+
+## 15. O que a Fase 3 entrega
+
+- Aba **Fichas** na página da mesa (para todos os papéis):
+  - **Sua ficha nesta mesa** (jogador e mestre): escolher uma ficha **sua** já existente, trocar ou tirar;
+    link para abrir a ficha completa no Travellers. Sem fichas, aparece o link "Criar uma ficha".
+  - **Fichas na mesa**: cartão de cada ficha (nome, imagem, raça, classe, nível, de quem é).
+    **Ver ficha** abre um painel lateral só de leitura (atributos, PV/PE/PS, defesa, perícias,
+    habilidades, magias, inventário), sem sair da mesa.
+- A ficha somente leitura do link público (`/shared/:token`) virou o componente
+  `src/components/sheet/CharacterSheetBody.jsx`, usado nos dois lugares. A página pública continua igual.
+
+## 16. Três camadas de dados (sem duplicar a ficha)
+
+| Camada | Onde fica | Quem muda |
+|---|---|---|
+| 1. Ficha (permanente) | `records` (`Character`), como sempre | o dono e o mestre da campanha, pela página da ficha (regras do Travellers) |
+| 2. Participação | `st_table_members.character_id` | o próprio jogador, só com ficha dele (`st_link_character`) |
+| 3. Estado da sessão | Fase 7 (vida na sessão, condições) | — |
+
+A mesa **nunca grava na ficha**. Ela lê a versão atual a cada abertura (e ao voltar para a aba do
+navegador), então o que o jogador muda no Travellers aparece na mesa.
+
+## 17. Quem vê o quê
+
+| Quem | Vê |
+|---|---|
+| Mestre da mesa (inclui co-mestre e mestre da campanha) | ficha completa de todos da mesa |
+| Dono da ficha | a própria ficha completa |
+| Outros jogadores e observadores | só nome, imagem, raça, classe, nível e origem |
+
+Os tokens de compartilhamento da ficha nunca saem. Só aparecem fichas que ainda são de quem as vinculou.
+
+**A pendência do co-mestre foi resolvida sem mudar regras do Travellers.** A leitura passa pela
+função nova `st_table_characters`; a regra `masters_character` e as permissões de `records` continuam
+iguais. Por isso o co-mestre **lê** as fichas pela mesa, mas continua sem acesso direto a elas e sem
+poder editá-las (os testes conferem isso).
+
+## 18. Funções novas (API)
+
+| Função | Quem pode | Faz |
+|---|---|---|
+| `st_link_character(p_table, p_character)` | jogador ou mestre que está na mesa | usa uma ficha **sua** nesta mesa; `null` tira |
+| `st_table_characters(p_table)` | quem tem papel na mesa | lista as fichas da mesa: `user_id, display_name, role, character_id, is_mine, summary, sheet` (`sheet` vem `null` quando a pessoa só pode ver o resumo) |
+
+O histórico ganhou os eventos `character_linked` e `character_unlinked`. Ficha apagada no Travellers sai da
+mesa sozinha.
+
+## 19. Como publicar a Fase 3
+
+1. Supabase Storm-Breakers → SQL Editor → colar `supabase/migrations/202612011200_scarlet_table_fase3.sql` → Run.
+2. Juntar o PR da branch `scarlet-table/fase-3`.
+
+Se alguém rodar de novo a migration da Fase 2 depois desta, o histórico deixa de registrar a troca de
+ficha até a migration da Fase 3 ser rodada de novo.
+
+## 20. Testes da Fase 3
+
+- Banco: **111** no total (88 das fases anteriores + 23 novos), com as três migrations aplicadas duas vezes.
+- Lógica: **18**. Interface: **22** (6 novos, incluindo a página pública da ficha), rodados duas vezes seguidas.
+
+## 21. Pendências
+
+1. Vincular a ficha **à campanha** continua na página da campanha do Travellers. Vincular à mesa não
+   mexe na campanha.
+2. Se um jogador for rebaixado a observador, a ficha que ele escolheu continua aparecendo na mesa até
+   ele mesmo tirá-la (observador não escolhe ficha nova).

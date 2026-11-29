@@ -21,11 +21,14 @@ const steps = [
   // As migrations rodam duas vezes: têm que poder ser aplicadas de novo sem erro.
   ["migration Fase 1", read("../migrations/202611291200_scarlet_table_base.sql")],
   ["migration Fase 2", read("../migrations/202611301200_scarlet_table_fase2.sql")],
+  ["migration Fase 3", read("../migrations/202612011200_scarlet_table_fase3.sql")],
   ["migration Fase 1 de novo", read("../migrations/202611291200_scarlet_table_base.sql")],
   ["migration Fase 2 de novo", read("../migrations/202611301200_scarlet_table_fase2.sql")],
-  // Os testes da Fase 1 rodam sobre o banco final, para provar que a Fase 2 não quebrou nada.
+  ["migration Fase 3 de novo", read("../migrations/202612011200_scarlet_table_fase3.sql")],
+  // Os testes das fases anteriores rodam sobre o banco final, para provar que nada quebrou.
   ["testes Fase 1", read("./scarlet_table.sql")],
   ["testes Fase 2", read("./scarlet_table_fase2.sql")],
+  ["testes Fase 3", read("./scarlet_table_fase3.sql")],
 ];
 
 const db = await PGlite.create({ extensions: { pgcrypto } });

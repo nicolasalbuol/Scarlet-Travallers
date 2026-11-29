@@ -99,3 +99,13 @@ export const setMemberRole = (tableId, userId, role) =>
   rpc("st_set_member_role", { p_table: tableId, p_user: userId, p_role: role });
 export const removeMember = (tableId, userId) => rpc("st_remove_member", { p_table: tableId, p_user: userId });
 export const leaveTable = (tableId) => rpc("st_leave_table", { p_table: tableId });
+
+// --- Fichas do Travellers --------------------------------------------------
+
+/** Fichas vinculadas à mesa. `sheet` vem completa só para mestres e para o dono; os outros recebem `summary`. */
+export const listTableCharacters = (tableId) =>
+  rpc("st_table_characters", { p_table: tableId }).then((rows) => rows || []);
+
+/** Escolhe a ficha que eu uso nesta mesa (null = tirar). Só fichas minhas. */
+export const linkCharacter = (tableId, characterId) =>
+  rpc("st_link_character", { p_table: tableId, p_character: characterId });

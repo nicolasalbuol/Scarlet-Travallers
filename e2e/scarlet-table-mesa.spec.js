@@ -177,7 +177,7 @@ test("jogador: só vê participantes, sem controles de mestre, e pode sair", asy
   await page.goto(`/mesas/${T1}`);
 
   await expect(page.getByText("Você é jogador")).toBeVisible();
-  await expect(page.getByRole("tab")).toHaveCount(1);
+  await expect(page.getByRole("tab")).toHaveCount(2); // Participantes e Fichas
   await expect(page.getByRole("button", { name: /iniciar sessão/i })).toHaveCount(0);
   await expect(page.getByRole("combobox")).toHaveCount(0);
 
