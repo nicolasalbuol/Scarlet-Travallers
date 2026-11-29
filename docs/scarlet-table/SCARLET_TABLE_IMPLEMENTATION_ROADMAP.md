@@ -11,8 +11,10 @@ Legenda de "Precisa de você": coisas que só o dono do projeto pode fazer (cont
 ## Fase 0 — Auditoria ✅ (esta entrega)
 Entregáveis: `SCARLET_TABLE_REPOSITORY_AUDIT.md`, `SCARLET_TABLE_ARCHITECTURE.md`, este roteiro.
 
-## Fase 1 — Fundação e integração com o Scarlet
-Depende de: decisões D1–D8 aprovadas.
+## Fase 1 — Fundação e integração com o Scarlet ✅ implementada
+Situação: decisões D1–D8 aprovadas em 29/11/2026. Código e testes prontos na branch
+`scarlet-table/fase-1`; falta aplicar a migration no banco e aprovar o PR. Detalhes em
+`SCARLET_TABLE_INTEGRATION.md`.
 - Corrigir o `.gitignore` (hoje o arquivo se chama `download`).
 - Instalar só o que a fase usa, em versões compatíveis com React 18.
 - Criar `src/table/` e a rota `/mesas` dentro do `AppLayout`, com o item "Mesas" na navegação.

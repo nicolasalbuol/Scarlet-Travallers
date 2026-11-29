@@ -31,3 +31,7 @@ dist-ssr
 .vite
 base44/.app.jsonc
 !.env.example
+
+# Testes
+test-results/
+playwright-report/
