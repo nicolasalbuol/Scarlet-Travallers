@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Archive, Crown, Dices, Eye, Flag, LogIn, Plus, RefreshCw, Users } from "lucide-react";
 import { toast } from "sonner";
@@ -18,10 +18,7 @@ const ROLE_ICONS = { master: Crown, player: Users, observer: Eye };
 export default function TablesDashboard() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  // Link de convite: /mesas?convite=CODIGO já chega com o código preenchido.
-  const [code, setCode] = useState(() => normalizeCode(searchParams.get("convite")));
+  const [code, setCode] = useState("");
   const [creating, setCreating] = useState(null); // null = fechado; "" = sem campanha escolhida; id = campanha
 
   const tablesQuery = useQuery({ queryKey: ["st-tables"], queryFn: listMyTables, enabled: !!user, retry: false });
@@ -49,12 +46,11 @@ export default function TablesDashboard() {
       if (!id) throw new Error("Código inválido, vencido ou cancelado");
       return id;
     },
-    onSuccess: (id) => {
+    onSuccess: () => {
       setCode("");
       refresh();
       queryClient.invalidateQueries({ queryKey: ["campaigns"] });
       toast.success("Você entrou na mesa!");
-      navigate(`/mesas/${id}`);
     },
     onError: (e) => toast.error(e.message),
   });
@@ -217,11 +213,7 @@ export default function TablesDashboard() {
 function TableCard({ table }) {
   const RoleIcon = ROLE_ICONS[table.my_role] || Users;
   return (
-    <li>
-      <Link
-        to={`/mesas/${table.id}`}
-        className="block h-full bg-card border border-border rounded-xl overflow-hidden hover:border-primary/40 focus-visible:border-primary transition-colors"
-      >
+    <li className="bg-card border border-border rounded-xl overflow-hidden">
       <div className="h-20 bg-primary/10 relative">
         {table.cover_image ? (
           <img src={table.cover_image} alt="" className="w-full h-full object-cover" />
@@ -244,10 +236,8 @@ function TableCard({ table }) {
         <p className="text-xs text-muted-foreground truncate mt-0.5">{table.campaign_title || "Campanha"}</p>
         <p className="flex items-center gap-1 mt-2 text-[10px] text-muted-foreground">
           <Users className="w-3 h-3" aria-hidden="true" /> {table.members} participante{table.members === 1 ? "" : "s"}
-          {table.session_state === "live" && <span className="ml-auto text-primary font-semibold">● Sessão em andamento</span>}
         </p>
       </div>
-      </Link>
     </li>
   );
 }
