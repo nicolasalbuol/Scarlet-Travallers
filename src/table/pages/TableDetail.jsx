@@ -8,13 +8,12 @@ import { useAuth } from "@/lib/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { getTableOverview, listMembers, setSessionState } from "@/table/api/tables";
+import { getTableOverview, setSessionState } from "@/table/api/tables";
 import { ROLE_LABELS, SESSION_LABELS } from "@/table/lib/tables";
 import MembersPanel from "@/table/components/MembersPanel";
 import InvitationsPanel from "@/table/components/InvitationsPanel";
 import SettingsPanel from "@/table/components/SettingsPanel";
 import HistoryPanel from "@/table/components/HistoryPanel";
-import CharactersPanel from "@/table/components/CharactersPanel";
 
 export default function TableDetail() {
   const { id } = useParams();
@@ -25,13 +24,6 @@ export default function TableDetail() {
   const table = overview.data?.table;
   const role = overview.data?.role;
   const isMaster = role === "master";
-  // Mesma consulta do painel de participantes (o React Query faz uma só).
-  const membersQuery = useQuery({
-    queryKey: ["st-members", id],
-    queryFn: () => listMembers(id),
-    enabled: !!table && !!role,
-  });
-  const isMember = (membersQuery.data || []).some((m) => m.user_id === user?.id);
 
   // Observador não enxerga a campanha (regra do Travellers): aí o nome fica de fora.
   const campaignQuery = useQuery({
@@ -156,16 +148,12 @@ export default function TableDetail() {
       <Tabs key={table.id} defaultValue="members">
         <TabsList className="mb-4 flex-wrap h-auto">
           <TabsTrigger value="members">Participantes</TabsTrigger>
-          <TabsTrigger value="characters">Fichas</TabsTrigger>
           {isMaster && <TabsTrigger value="invites">Convites</TabsTrigger>}
           {isMaster && <TabsTrigger value="settings">Configurações</TabsTrigger>}
           {isMaster && <TabsTrigger value="history">Histórico</TabsTrigger>}
         </TabsList>
         <TabsContent value="members">
           <MembersPanel table={table} myId={user?.id} isMaster={isMaster} canOwn={overview.data.canOwn} />
-        </TabsContent>
-        <TabsContent value="characters">
-          <CharactersPanel table={table} role={role} user={user} isMember={isMember} />
         </TabsContent>
         {isMaster && (
           <>

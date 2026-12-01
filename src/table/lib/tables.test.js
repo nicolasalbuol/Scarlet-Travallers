@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { characterLine, countTablesByCampaign, describeEvent, inviteLink, inviteStatus, normalizeCode } from "@/table/lib/tables";
+import { countTablesByCampaign, describeEvent, inviteLink, inviteStatus, normalizeCode } from "@/table/lib/tables";
 import { TableApiError } from "@/table/api/tables";
 
 describe("normalizeCode", () => {
@@ -72,22 +72,5 @@ describe("describeEvent", () => {
   });
   it("tipo desconhecido não quebra", () => {
     expect(describeEvent({ actor_name: "Ana", kind: "algo_novo" })).toBe("Ana: algo_novo");
-  });
-});
-
-describe("characterLine", () => {
-  it("junta raça, classe e nível", () => {
-    expect(characterLine({ race: "Humana", char_class: "Arcanista", level: 3 })).toBe("Humana • Arcanista • Nível 3");
-  });
-  it("pula o que está vazio", () => {
-    expect(characterLine({ race: "", char_class: "Arcanista", level: null })).toBe("Arcanista");
-    expect(characterLine(null)).toBe("Ficha sem detalhes");
-  });
-});
-
-describe("describeEvent: fichas", () => {
-  it("entrou e saiu", () => {
-    expect(describeEvent({ actor_name: "Ana", kind: "character_linked", detail: { name: "Ana", character: "Lyra" } })).toBe('Ana escolheu a ficha "Lyra"');
-    expect(describeEvent({ actor_name: "Ana", kind: "character_unlinked", detail: { name: "Ana", character: "Lyra" } })).toBe('Ana tirou a ficha "Lyra" da mesa');
   });
 });

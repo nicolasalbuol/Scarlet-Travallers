@@ -40,12 +40,6 @@ export function countTablesByCampaign(tables) {
   return out;
 }
 
-/** "Humana • Arcanista • Nível 3", pulando o que estiver vazio. */
-export function characterLine(summary) {
-  const s = summary || {};
-  return [s.race, s.char_class, s.level ? `Nível ${s.level}` : ""].filter(Boolean).join(" • ") || "Ficha sem detalhes";
-}
-
 /** Frase do histórico para um evento de st_table_events. */
 export function describeEvent(e) {
   const who = e.actor_name || "Alguém";
@@ -80,10 +74,6 @@ export function describeEvent(e) {
       return `${who} criou um convite de ${role(d.role)}`;
     case "invite_revoked":
       return `${who} cancelou um convite de ${role(d.role)}`;
-    case "character_linked":
-      return `${d.name || who} escolheu a ficha "${d.character || "?"}"`;
-    case "character_unlinked":
-      return `${d.name || who} tirou a ficha "${d.character || "?"}" da mesa`;
     default:
       return `${who}: ${e.kind}`;
   }

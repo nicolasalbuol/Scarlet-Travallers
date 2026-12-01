@@ -17,7 +17,6 @@ export default function MembersPanel({ table, myId, isMaster, canOwn }) {
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ["st-members", table.id] });
-    queryClient.invalidateQueries({ queryKey: ["st-characters", table.id] });
     queryClient.invalidateQueries({ queryKey: ["st-events", table.id] });
     queryClient.invalidateQueries({ queryKey: ["st-table", table.id] });
     queryClient.invalidateQueries({ queryKey: ["st-tables"] });
