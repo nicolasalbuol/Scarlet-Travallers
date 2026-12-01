@@ -23,8 +23,6 @@ import Campaigns from '@/pages/Campaigns';
 import CampaignDetail from '@/pages/CampaignDetail';
 import MasterArea from '@/pages/MasterArea';
 import Magias from '@/pages/Magias';
-import TablesDashboard from '@/table/pages/TablesDashboard';
-import TableDetail from '@/table/pages/TableDetail';
 import Sigil from '@/components/fx/Sigil';
 import { useTheme } from '@/lib/theme';
 
@@ -65,8 +63,6 @@ const AuthenticatedApp = () => {
         <Route path="/characters" element={<Characters />} />
         <Route path="/campaigns" element={<Campaigns />} />
         <Route path="/campaigns/:id" element={<CampaignDetail />} />
-        <Route path="/mesas" element={<TablesDashboard />} />
-        <Route path="/mesas/:id" element={<TableDetail />} />
         <Route path="/character/:id" element={<CharacterSheet />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/mestre" element={<MasterArea />} />
