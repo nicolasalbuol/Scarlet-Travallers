@@ -273,19 +273,3 @@ ficha até a migration da Fase 3 ser rodada de novo.
    mexe na campanha.
 2. Se um jogador for rebaixado a observador, a ficha que ele escolheu continua aparecendo na mesa até
    ele mesmo tirá-la (observador não escolhe ficha nova).
-
-## 22. Correção da Fase 3 (revisão de 02/12/2026)
-
-Migration `supabase/migrations/202612021200_scarlet_table_fase3_correcao.sql` (só troca a função
-`st_table_characters`; nenhuma tabela muda):
-
-1. **Jogador que sai da campanha some da lista de fichas.** Antes, o mestre da mesa continuava vendo a
-   ficha completa de quem tinha saído da campanha (no Travellers o mestre perde esse acesso). Se a pessoa
-   voltar para a campanha, a ficha volta a aparecer, porque o vínculo com a mesa não é apagado.
-2. **O dono da ficha é conferido pelo e-mail do login** (`auth.users`), o mesmo que `st_link_character`
-   usa. Antes era pelo perfil (`profiles`), e uma conta sem perfil vinculava a ficha, mas ela não aparecia.
-
-Testes: `supabase/tests/scarlet_table_fase3_correcao.sql` (5 testes; os dois casos falham sem a correção).
-Banco: **116** testes no total.
-
-Para publicar: SQL Editor do Storm-Breakers → colar a migration → Run. O site não muda.
