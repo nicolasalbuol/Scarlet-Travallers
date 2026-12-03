@@ -8,4 +8,6 @@ export default defineConfig({
   resolve: {
     alias: { '@': path.resolve(__dirname, './src') },
   },
+  // Vitest: só testes de unidade em src/ (os de interface ficam em e2e/, com o Playwright).
+  test: { include: ['src/**/*.test.{js,jsx}'] },
 });

@@ -4,6 +4,7 @@ import { ArrowLeft, Crown, Users, Copy, Link2, Pencil, Trash2, Flag, KeyRound } 
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { inviteLink } from "@/lib/campaigns";
+import EnterTableButton from "@/features/scarlet-table/components/EnterTableButton";
 
 export default function CampaignHeader({ campaign, master, onEdit, onDelete }) {
   const navigate = useNavigate();
@@ -75,6 +76,8 @@ export default function CampaignHeader({ campaign, master, onEdit, onDelete }) {
         {campaign.description && (
           <p className="text-sm text-muted-foreground mt-3">{campaign.description}</p>
         )}
+
+        <EnterTableButton campaignId={campaign.id} />
 
         {master && campaign.invite_code && (
           <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
