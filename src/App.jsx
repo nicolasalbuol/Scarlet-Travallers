@@ -23,6 +23,9 @@ import Campaigns from '@/pages/Campaigns';
 import CampaignDetail from '@/pages/CampaignDetail';
 import MasterArea from '@/pages/MasterArea';
 import Magias from '@/pages/Magias';
+import TableLobby from '@/features/scarlet-table/pages/TableLobby';
+import CampaignTable from '@/features/scarlet-table/pages/CampaignTable';
+import SessionRoom from '@/features/scarlet-table/pages/SessionRoom';
 import Sigil from '@/components/fx/Sigil';
 import { useTheme } from '@/lib/theme';
 
@@ -63,6 +66,9 @@ const AuthenticatedApp = () => {
         <Route path="/characters" element={<Characters />} />
         <Route path="/campaigns" element={<Campaigns />} />
         <Route path="/campaigns/:id" element={<CampaignDetail />} />
+        <Route path="/table" element={<TableLobby />} />
+        <Route path="/table/:campaignId" element={<CampaignTable />} />
+        <Route path="/table/:campaignId/session/:sessionId" element={<SessionRoom />} />
         <Route path="/character/:id" element={<CharacterSheet />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/mestre" element={<MasterArea />} />
