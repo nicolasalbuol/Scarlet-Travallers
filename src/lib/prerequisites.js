@@ -1,3 +1,5 @@
+import { elementById } from "./vinculosRules";
+
 // Sistema de pré-requisitos dos itens da Construção de Ficha.
 // Armazenado em cada item (BuilderContent.options / Passado) como:
 //   prerequisites: [{ type, value, min?, mode }]
@@ -36,7 +38,13 @@ export function buildPrereqState(character) {
     raca: [c.race, c.race_2].filter(Boolean),
     classe: [c.char_class, c.char_class_2].filter(Boolean),
     casa: [c.casa, c.casa_2].filter(Boolean),
-    vinculo: [c.bond_circulo, c.bond_elemento].filter(Boolean),
+    vinculo: [
+      ...(c.vinculos || []).flatMap((v) => {
+        const element = elementById(v.id);
+        return element ? [element.id, element.name, element.circulo, element.circuloId] : [];
+      }),
+      c.bond_circulo, c.bond_elemento,
+    ].filter(Boolean),
     skill: [...(c.classSkills || []), ...(c.classSkills_2 || [])].map((s) => s.name),
     atributo: c.attributes || {},
     pericia: c.skills || [],

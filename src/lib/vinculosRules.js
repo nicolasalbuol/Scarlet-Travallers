@@ -3,13 +3,22 @@ import { ALL_ELEMENTS, ASTRAL_COMPAT, CASA_VINCULO } from "./vinculosData";
 const BY_ID = Object.fromEntries(ALL_ELEMENTS.map((e) => [e.id, e]));
 export const elementById = (id) => BY_ID[id];
 
+// Os nomes do construtor podem vir do livro ou do cadastro editável.
+// Compare o nome completo sem depender de caixa, acentos ou espaços.
+const nameKey = (name) => String(name ?? "").normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
+const canonicalName = (name, known) => known.find((value) => nameKey(value) === nameKey(name)) ?? name;
+const canonicalNames = (names, known) => names.filter(Boolean).map((name) => canonicalName(name, known));
+
 // Contexto da ficha que decide o que fica liberado.
 export function vinculoContext(c) {
+  const origin = canonicalName(c.origin || "", Object.keys(LIMIT));
   return {
-    origin: c.origin || "",
-    races: [c.race, c.race_2].filter(Boolean),
-    classes: [c.char_class, c.char_class_2].filter(Boolean),
-    casas: c.origin === "Ômega" || c.origin === "Delta" ? [c.casa, c.origin === "Delta" ? c.casa_2 : ""].filter(Boolean) : [],
+    origin,
+    races: canonicalNames([c.race, c.race_2], ["Qareen"]),
+    classes: canonicalNames([c.char_class, c.char_class_2], ["Ocultista"]),
+    casas: origin === "Ômega" || origin === "Delta"
+      ? canonicalNames([c.casa, origin === "Delta" ? c.casa_2 : ""], ["Bubukianos", "Mahō", ...Object.keys(CASA_VINCULO)])
+      : [],
     entidade: c.casa_entidade || "",
   };
 }
@@ -97,6 +106,7 @@ export function sanitizeVinculos(ctx, chosen) {
   const out = chosen.filter((v) => (v.casa ? slots.some((s) => s.casa === v.casa && s.options.some((o) => `terreno:${o}` === v.id)) : true));
   const kept = out.filter((v) => v.casa);
   for (const v of out.filter((x) => !x.casa)) {
+    if (kept.length >= vinculoLimit(ctx)) break;
     if (!elementLock(ctx, kept, v.id, { ignorePredef: true })) kept.push(v);
   }
   return kept;
