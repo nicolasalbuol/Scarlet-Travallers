@@ -1,5 +1,6 @@
 // Conteúdo do livro (origens, raças, classes, skills, C.A.S.A.)
 import { ORIGIN_OPTIONS, RACE_OPTIONS, CLASS_OPTIONS, CLASS_SKILLS, CASA_OPTIONS } from "./bookData";
+import { optionNameKey } from "./optionContent";
 export { ORIGIN_OPTIONS, RACE_OPTIONS, CLASS_OPTIONS, CLASS_SKILLS, CASA_OPTIONS };
 // A etapa Vínculos usa vinculosData.js (textos) e vinculosRules.js (regras).
 export const BOND_OPTIONS = [];
@@ -31,7 +32,7 @@ export const ORIGIN_SKILL_COUNT = { Zeta: 2, Alpha: 2, "Ômega": 2, Delta: 2, Be
 // defaults hardcoded quando o conteúdo dinâmico (BuilderContent) não os trouxer.
 export function mergeRaceVantagens(options) {
   return (options || []).map((opt) => {
-    const def = RACE_OPTIONS.find((r) => r.name === opt.name);
+    const def = RACE_OPTIONS.find((r) => optionNameKey(r.name) === optionNameKey(opt.name));
     return {
       ...opt,
       vantagem: opt.vantagem ?? def?.vantagem ?? "",

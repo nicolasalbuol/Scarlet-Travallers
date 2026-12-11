@@ -14,13 +14,13 @@ import {
   mergeRaceVantagens,
 } from "@/lib/builderData";
 import {
-  ORIGIN_FREE_POINTS,
   emptyPoints,
   availablePointsFor,
   attributeTotal,
   sumPoints,
 } from "@/lib/attributeBonuses";
 import { buildContentFromRecords } from "@/lib/builderContent";
+import { optionNameKey } from "@/lib/optionContent";
 import StepNav from "@/components/builder/StepNav";
 import NavArrows from "@/components/builder/NavArrows";
 import SelectionSection from "@/components/builder/SelectionSection";
@@ -32,12 +32,17 @@ import ClassSkillsModal from "@/components/builder/ClassSkillsModal";
 import PassadoStep from "@/components/builder/PassadoStep";
 import CasaBonusModal from "@/components/builder/CasaBonusModal";
 import VinculosStep from "@/components/builder/VinculosStep";
-import { vinculoContext, vinculoLimit, vinculosComplete, sanitizeVinculos, elementById } from "@/lib/vinculosRules";
+import { canonicalOrigin, vinculoContext, vinculoLimit, vinculosComplete, sanitizeVinculos, elementById } from "@/lib/vinculosRules";
 import { PASSADO_DEFAULTS } from "@/lib/passadoData";
 import { buildPrereqState, evaluatePrerequisites } from "@/lib/prerequisites";
 import { startingKit, applyCasaSkillBonus, matchSkill, TRAINED_VALUE } from "@/lib/autoBuild";
 import PericiasStep, { periciaLimit } from "@/components/builder/PericiasStep";
 import AutoKitPreview from "@/components/builder/AutoKitPreview";
+
+const EMPTY_RECORDS = [];
+const SKILLS_BY_CLASS_NAME = Object.fromEntries(
+  Object.entries(CLASS_SKILLS).map(([name, skills]) => [optionNameKey(name), skills])
+);
 
 // Maps each (possibly duplicated) step screen to the character field it edits
 const FIELD_BY_UID = {
@@ -89,7 +94,7 @@ export default function CharacterBuilder() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const { data: contentRecords = [] } = useQuery({
+  const { data: contentRecords = EMPTY_RECORDS } = useQuery({
     queryKey: ["builderContent"],
     queryFn: () => base44.entities.BuilderContent.list("order", 50),
   });
@@ -99,9 +104,11 @@ export default function CharacterBuilder() {
     queryFn: () => base44.entities.Passado.list("order", 100),
   });
 
-  const BUILDER_STEPS = buildContentFromRecords(contentRecords);
-  const STEP_DATA = {};
-  BUILDER_STEPS.forEach((step) => { STEP_DATA[step.id] = step.options; });
+  const BUILDER_STEPS = useMemo(() => buildContentFromRecords(contentRecords), [contentRecords]);
+  const STEP_DATA = useMemo(
+    () => Object.fromEntries(BUILDER_STEPS.map((step) => [step.id, step.options])),
+    [BUILDER_STEPS]
+  );
   const passadoOptions = passadoRecords.length > 0 ? passadoRecords : PASSADO_DEFAULTS;
 
   const [currentStep, setCurrentStep] = useState(0);
@@ -118,6 +125,7 @@ export default function CharacterBuilder() {
     char_class_2: "",
     casa: "",
     casa_2: "",
+    casa_entidade: "",
     bond: "",
     vinculos: [],
     classSkills: [],
@@ -147,14 +155,16 @@ export default function CharacterBuilder() {
 
   // Raça options with vantagem/desvantagem merged from defaults
   const raceOptions = mergeRaceVantagens(STEP_DATA.raca || []);
-  const requiredSkillCount = ORIGIN_SKILL_COUNT[character.origin] || 2;
+  const vinculoCtx = useMemo(() => vinculoContext(character), [character]);
+  const origin = vinculoCtx.origin;
+  const requiredSkillCount = ORIGIN_SKILL_COUNT[origin] || 2;
   const prereqState = useMemo(() => buildPrereqState(character), [character]);
 
   // Navigation bar reacts instantly to the chosen Origem (Alpha gets a 2nd
   // Classe step, Delta a 2nd C.A.S.A. step, Zeta/Alpha drop C.A.S.A.)
   const visibleSteps = useMemo(
-    () => computeVisibleSteps(BUILDER_STEPS, character.origin),
-    [BUILDER_STEPS, character.origin]
+    () => computeVisibleSteps(BUILDER_STEPS, origin),
+    [BUILDER_STEPS, origin]
   );
 
   // Keep currentStep valid whenever the step list is rebuilt
@@ -232,12 +242,12 @@ export default function CharacterBuilder() {
       case "classe_2": return !!character.char_class_2 && classSkillsConfirmed2;
       case "casa":
       case "casa_1":
-        return !!character.casa && (!needsCasaBonus(character.origin, step.uid) || sumPoints(character.casaBonus) > 0);
+        return !!character.casa && (!needsCasaBonus(origin, step.uid) || sumPoints(character.casaBonus) > 0);
       case "casa_2": return !!character.casa_2;
       case "vinculos":
-        return vinculosComplete(vinculoContext(character), character.vinculos || []);
+        return vinculosComplete(vinculoCtx, character.vinculos);
       case "atributos":
-        return availablePointsFor(character.origin, character.attributePoints) === 0;
+        return availablePointsFor(origin, character.attributePoints) === 0;
       case "pericias": return (character.trainedSkills || []).length === periciaLimit(finalAttributes, character.pericia_attr);
       case "toques": return !!character.name.trim();
       default: return false;
@@ -246,27 +256,28 @@ export default function CharacterBuilder() {
 
   // Voltou e trocou Origem, Raça, Classe ou C.A.S.A.: remove os vínculos que deixaram de valer.
   useEffect(() => {
-    const current = character.vinculos || [];
+    const current = character.vinculos;
     if (!current.length) return;
-    const next = sanitizeVinculos(vinculoContext(character), current);
+    const next = sanitizeVinculos(vinculoCtx, current);
     if (next.length !== current.length) {
-      setCharacter((prev) => ({ ...prev, vinculos: next }));
+      setCharacter((prev) => ({
+        ...prev,
+        vinculos: sanitizeVinculos(vinculoContext(prev), prev.vinculos),
+      }));
       toast.warning("Alguns vínculos foram removidos porque a escolha anterior mudou.");
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [character.origin, character.race, character.race_2, character.char_class, character.char_class_2, character.casa, character.casa_2, character.casa_entidade]);
+  }, [vinculoCtx, character.vinculos]);
 
   const availableAttrPoints = useMemo(
-    () => availablePointsFor(character.origin, character.attributePoints),
-    [character.origin, character.attributePoints]
+    () => availablePointsFor(origin, character.attributePoints),
+    [origin, character.attributePoints]
   );
 
 
   // Remove seleções que deixaram de cumprir o pré-requisito ao mudar escolhas anteriores
   useEffect(() => {
-    const state = buildPrereqState(character);
     const lockedNames = (opts) =>
-      new Set((opts || []).filter((o) => evaluatePrerequisites(o, state).locked).map((o) => o.name));
+      new Set((opts || []).filter((o) => evaluatePrerequisites(o, prereqState).locked).map((o) => o.name));
 
     const patch = {};
     const removed = [];
@@ -291,12 +302,15 @@ export default function CharacterBuilder() {
     if (!removed.length) return;
     if (patch.char_class !== undefined) patch.classSkills = [];
     if (patch.char_class_2 !== undefined) patch.classSkills_2 = [];
-    if (patch.casa !== undefined || patch.casa_2 !== undefined) patch.casaBonus = emptyPoints();
+    if (patch.casa !== undefined) {
+      patch.casaBonus = emptyPoints();
+      patch.casa_entidade = "";
+    }
     setCharacter((prev) => ({ ...prev, ...patch }));
     toast.error(
       `Sua escolha de ${removed[0]} foi removida porque o pré-requisito não é mais atendido.`
     );
-  }, [character, passadoOptions]);
+  }, [character, passadoOptions, prereqState, STEP_DATA]);
 
   const handleSelect = (field, value) => {
     setCharacter((prev) => ({ ...prev, [field]: value }));
@@ -307,9 +321,10 @@ export default function CharacterBuilder() {
   const handleOriginChange = (newOrigin) => {
     setCharacter((prev) => {
       const next = { ...prev, origin: newOrigin };
-      const hasCasa = newOrigin !== "Zeta" && newOrigin !== "Alpha";
-      const hasSecondCasa = newOrigin === "Delta";
-      const hasSecondClass = newOrigin === "Alpha";
+      const nextOrigin = canonicalOrigin(newOrigin);
+      const hasCasa = nextOrigin !== "Zeta" && nextOrigin !== "Alpha";
+      const hasSecondCasa = nextOrigin === "Delta";
+      const hasSecondClass = nextOrigin === "Alpha";
 
       if (!hasCasa) {
         next.casa = "";
@@ -326,6 +341,7 @@ export default function CharacterBuilder() {
       // A troca de origem muda o pool de pontos e o bônus da C.A.S.A. — redistribui do zero
       next.attributePoints = emptyPoints();
       next.casaBonus = emptyPoints();
+      next.casa_entidade = "";
       return next;
     });
     setClassSkillsConfirmed(false);
@@ -437,12 +453,16 @@ export default function CharacterBuilder() {
 
   // ---- C.A.S.A. + bônus de atributo flow ----
   const handleCasaSelect = (slot, casaName) => {
-    setCharacter((prev) => ({
-      ...prev,
-      [slot === "casa_2" ? "casa_2" : "casa"]: casaName,
-      // Trocar a C.A.S.A. invalida o bônus de atributo já distribuído
-      casaBonus: needsCasaBonus(prev.origin, slot) ? emptyPoints() : prev.casaBonus,
-    }));
+    setCharacter((prev) => {
+      const field = slot === "casa_2" ? "casa_2" : "casa";
+      if (prev[field] === casaName) return prev;
+      const next = { ...prev, [field]: casaName };
+      if (field === "casa") {
+        next.casaBonus = emptyPoints();
+        next.casa_entidade = "";
+      }
+      return next;
+    });
   };
 
   const handleCasaBonusConfirm = (bonus, entidade) => {
@@ -498,7 +518,7 @@ export default function CharacterBuilder() {
         toast.error("Selecione uma C.A.S.A.");
         return;
       }
-      if (needsCasaBonus(character.origin, step.uid) && sumPoints(character.casaBonus) === 0) {
+      if (needsCasaBonus(origin, step.uid) && sumPoints(character.casaBonus) === 0) {
         setActiveCasaSlot(step.uid);
         setShowCasaBonusModal(true);
         return;
@@ -508,8 +528,8 @@ export default function CharacterBuilder() {
     }
 
     if (step.uid === "vinculos") {
-      if (!vinculosComplete(vinculoContext(character), character.vinculos || [])) {
-        toast.error(`Escolha ${vinculoLimit(vinculoContext(character))} vínculo(s) (o da C.A.S.A. primeiro, se houver)`);
+      if (!vinculosComplete(vinculoCtx, character.vinculos)) {
+        toast.error(`Escolha ${vinculoLimit(vinculoCtx)} vínculo(s) (o da C.A.S.A. primeiro, se houver)`);
         return;
       }
       goToStep(currentStep + 1);
@@ -681,7 +701,8 @@ export default function CharacterBuilder() {
                     />
                   ) : step.id === "vinculos" ? (
                     <VinculosStep
-                      character={character}
+                      ctx={vinculoCtx}
+                      chosen={character.vinculos}
                       onChange={(vinculos) => setCharacter((prev) => ({ ...prev, vinculos }))}
                     />
                   ) : STEP_DATA[step.id]?.length ? (
@@ -689,7 +710,7 @@ export default function CharacterBuilder() {
                       options={
                         step.uid === "classe_2"
                           ? (STEP_DATA[step.id] || []).filter(
-                              (o) => o.name !== character.char_class
+                              (o) => optionNameKey(o.name) !== optionNameKey(character.char_class)
                             )
                           : STEP_DATA[step.id]
                       }
@@ -780,7 +801,7 @@ export default function CharacterBuilder() {
       {showClassSkillsModal && activeClassSlot && (() => {
         const field = activeClassSlot === "classe_2" ? "char_class_2" : "char_class";
         const className = character[field];
-        const classData = CLASS_SKILLS[className];
+        const classData = SKILLS_BY_CLASS_NAME[optionNameKey(className)];
         const selectedSkills =
           activeClassSlot === "classe_2" ? character.classSkills_2 : character.classSkills;
         return (

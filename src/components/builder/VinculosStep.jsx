@@ -4,7 +4,6 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { VINCULOS_PLANOS } from "@/lib/vinculosData";
 import {
-  vinculoContext,
   vinculoLimit,
   predefinedSlots,
   circleLock,
@@ -75,11 +74,9 @@ function Circle({ plano, c, ctx, chosen, onChange }) {
   );
 }
 
-export default function VinculosStep({ character, onChange }) {
+export default function VinculosStep({ ctx, chosen, onChange }) {
   const [search, setSearch] = useState("");
   const [tab, setTab] = useState(VINCULOS_PLANOS[0].id);
-  const chosen = character.vinculos || [];
-  const ctx = useMemo(() => vinculoContext(character), [character]);
   const limit = vinculoLimit(ctx);
   const slots = predefinedSlots(ctx);
 

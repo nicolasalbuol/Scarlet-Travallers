@@ -8,3 +8,7 @@ export function optionCaracteristicas(option) {
   }
   return [...(option?.access || []), ...(option?.bonuses || [])].filter(Boolean);
 }
+
+export function optionNameKey(name) {
+  return String(name ?? "").normalize("NFD").replace(/\p{M}/gu, "").trim().replace(/\s+/g, " ").toLowerCase();
+}

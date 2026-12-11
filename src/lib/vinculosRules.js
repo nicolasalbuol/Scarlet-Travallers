@@ -1,29 +1,32 @@
 import { ALL_ELEMENTS, ASTRAL_COMPAT, CASA_VINCULO } from "./vinculosData";
+import { optionNameKey } from "./optionContent";
 
 const BY_ID = Object.fromEntries(ALL_ELEMENTS.map((e) => [e.id, e]));
 export const elementById = (id) => BY_ID[id];
 
 // Os nomes do construtor podem vir do livro ou do cadastro editável.
 // Compare o nome completo sem depender de caixa, acentos ou espaços.
-const nameKey = (name) => String(name ?? "").normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
-const canonicalName = (name, known) => known.find((value) => nameKey(value) === nameKey(name)) ?? name;
+const canonicalName = (name, known) => known.find((value) => optionNameKey(value) === optionNameKey(name)) ?? name;
 const canonicalNames = (names, known) => names.filter(Boolean).map((name) => canonicalName(name, known));
+
+const LIMIT = { Zeta: 3, Alpha: 2, Beta: 1, "Ômega": 2, Delta: 2 };
+const HOUSE_NAMES = ["Bubukianos", "Mahō", ...Object.keys(CASA_VINCULO)];
+export const canonicalOrigin = (origin) => canonicalName(origin, Object.keys(LIMIT));
 
 // Contexto da ficha que decide o que fica liberado.
 export function vinculoContext(c) {
-  const origin = canonicalName(c.origin || "", Object.keys(LIMIT));
+  const origin = canonicalOrigin(c.origin || "");
+  const hasCasa = origin === "Ômega" || origin === "Delta";
+  const principal = hasCasa ? canonicalName(c.casa, HOUSE_NAMES) : "";
   return {
     origin,
     races: canonicalNames([c.race, c.race_2], ["Qareen"]),
     classes: canonicalNames([c.char_class, c.char_class_2], ["Ocultista"]),
-    casas: origin === "Ômega" || origin === "Delta"
-      ? canonicalNames([c.casa, origin === "Delta" ? c.casa_2 : ""], ["Bubukianos", "Mahō", ...Object.keys(CASA_VINCULO)])
-      : [],
-    entidade: c.casa_entidade || "",
+    casas: [principal, origin === "Delta" ? canonicalName(c.casa_2, HOUSE_NAMES) : ""].filter(Boolean),
+    // A entidade pertence à C.A.S.A. principal, mesmo quando a segunda é Bubukianos.
+    entidade: principal === "Bubukianos" ? c.casa_entidade || "" : "",
   };
 }
-
-const LIMIT = { Zeta: 3, Alpha: 2, Beta: 1, "Ômega": 2, Delta: 2 };
 
 // shortcut: Ômega e Delta valem 2 (1 por C.A.S.A./slot); se o livro der outro número, ajustar LIMIT.
 export function vinculoLimit(ctx) {
@@ -36,7 +39,7 @@ export function predefinedSlots(ctx) {
   return ctx.casas.filter((c) => CASA_VINCULO[c]).map((casa) => ({ casa, options: CASA_VINCULO[casa] }));
 }
 
-const nucleoUnico = (ctx) => ctx.casas.includes("Bubukianos") && /n[úu]cleo [úu]nico/i.test(ctx.entidade);
+const nucleoUnico = (ctx) => ctx.casas.includes("Bubukianos") && optionNameKey(ctx.entidade) === "nucleo unico";
 
 // Trava do círculo pela ficha (Origem, Raça, Classe, C.A.S.A.). Devolve o motivo ou "".
 export function circleBaseLock(ctx, circuloId) {
@@ -105,8 +108,9 @@ export function sanitizeVinculos(ctx, chosen) {
   const slots = predefinedSlots(ctx);
   const out = chosen.filter((v) => (v.casa ? slots.some((s) => s.casa === v.casa && s.options.some((o) => `terreno:${o}` === v.id)) : true));
   const kept = out.filter((v) => v.casa);
+  const capacity = kept.length + vinculoLimit(ctx) - slots.length;
   for (const v of out.filter((x) => !x.casa)) {
-    if (kept.length >= vinculoLimit(ctx)) break;
+    if (kept.length >= capacity) break;
     if (!elementLock(ctx, kept, v.id, { ignorePredef: true })) kept.push(v);
   }
   return kept;

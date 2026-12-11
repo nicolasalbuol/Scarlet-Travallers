@@ -1,4 +1,5 @@
 import { elementById } from "./vinculosRules";
+import { optionNameKey } from "./optionContent";
 
 // Sistema de pré-requisitos dos itens da Construção de Ficha.
 // Armazenado em cada item (BuilderContent.options / Passado) como:
@@ -26,8 +27,6 @@ const TYPE_LABEL = PREREQ_TYPE_OPTIONS.reduce((acc, t) => {
   acc[t.value] = t.label;
   return acc;
 }, {});
-
-const norm = (s) => String(s ?? "").trim().toLowerCase();
 
 /** Monta o estado da ficha usado para avaliar pré-requisitos. */
 export function buildPrereqState(character) {
@@ -61,12 +60,12 @@ function checkOne(p, state) {
     case "casa":
     case "vinculo":
     case "skill":
-      return (state[p.type] || []).some((x) => norm(x) === norm(value));
+      return (state[p.type] || []).some((x) => optionNameKey(x) === optionNameKey(value));
     case "atributo":
       return Number((state.atributo || {})[value] || 0) >= Number(p.min ?? 1);
     case "pericia":
       return (state.pericia || []).some(
-        (s) => norm(s.name) === norm(value) && Number(s.training || 0) + Number(s.bonus || 0) >= Number(p.min ?? 1)
+        (s) => optionNameKey(s.name) === optionNameKey(value) && Number(s.training || 0) + Number(s.bonus || 0) >= Number(p.min ?? 1)
       );
     default:
       return false;
