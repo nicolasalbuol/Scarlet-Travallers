@@ -20,8 +20,17 @@ const steps = [
   ["audit_log.sql", read("../audit_log.sql")],
   // Cada migration roda duas vezes: tem que poder ser aplicada de novo sem erro.
   ["migration sessões", read("../migrations/202612030100_table_sessions.sql")],
+  ["migration chat", read("../migrations/202612040100_table_chat.sql")],
+  ["migration mapa", read("../migrations/202612050100_table_map.sql")],
+  ["migration chamada", read("../migrations/20261217210715_table_call_access.sql")],
   ["migration sessões de novo", read("../migrations/202612030100_table_sessions.sql")],
+  ["migration chat de novo", read("../migrations/202612040100_table_chat.sql")],
+  ["migration mapa de novo", read("../migrations/202612050100_table_map.sql")],
+  ["migration chamada de novo", read("../migrations/20261217210715_table_call_access.sql")],
   ["testes sessões", read("./table_sessions.sql")],
+  ["testes chat", read("./table_chat.sql")],
+  ["testes mapa", read("./table_map.sql")],
+  ["testes chamada", read("./table_call.sql")],
 ];
 
 const db = await PGlite.create({ extensions: { pgcrypto } });

@@ -107,6 +107,7 @@ test("mestre inicia, pausa, retoma, escreve o diário e encerra a sessão", asyn
   await estado.getByRole("button", { name: "Retomar" }).click();
   await expect(estado).toContainText("Em andamento");
 
+  await page.getByRole("button", { name: "Sessão", exact: true }).click();
   await page.getByRole("textbox", { name: "Diário da sessão" }).fill("Os viajantes cruzaram a Fenda.");
   await page.getByRole("button", { name: "Salvar diário" }).click();
   await expect(page.getByText("Diário salvo")).toBeVisible();
@@ -125,6 +126,7 @@ test("jogador vê a sessão sem controles de mestre e lê o diário", async ({ p
   await mockSupabase(page, options);
   await page.goto(`/table/${C2}/session/${S2}`);
   await expect(page.getByRole("heading", { name: "Ecos 3" })).toBeVisible();
+  await page.getByRole("button", { name: "Sessão", exact: true }).click();
   await expect(page.getByText("Kael encontrou a chave.")).toBeVisible();
   await expect(page.getByRole("button", { name: /pausar|encerrar|iniciar/i })).toHaveCount(0);
   await expect(page.getByRole("textbox", { name: "Diário da sessão" })).toHaveCount(0);

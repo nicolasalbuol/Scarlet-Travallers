@@ -1,36 +1,39 @@
 # Handoff — Scarlet-Table
 
-Atualizado: 03/12/2026, fim das Fases 03 e 04.
+## Como usar a Mesa
 
-## Onde está
-- Branch local `feature/scarlet-table` (não enviada ao GitHub). `main` = site original.
-- Fases 01–02: auditoria (`docs/FEATURE_MATRIX.md`), arquitetura, decisões, `CLAUDE.md`, `.gitignore`.
-- Fase 03 (identidade): cabeçalho da Mesa com o `Sigil` e o `ScrambleText` do site; cores, fontes e
-  componentes do design system existente.
-- Fase 04 (lobby e sessões):
-  - menu **Mesa** → `/table` (sessão em andamento, próximas sessões, suas mesas com papel e ficha);
-  - `/table/:campaignId` (agendadas, em andamento, histórico; presença Vou/Talvez/Não vou; mestre cria sessão);
-  - `/table/:campaignId/session/:sessionId` (mestre inicia, pausa, retoma, encerra, edita e escreve o diário;
-    jogador lê o diário e confirma presença; participantes da campanha com a ficha vinculada);
-  - botão **Entrar na Mesa** na página da campanha (avisa "Sessão em andamento").
-- Banco: `supabase/migrations/202612030100_table_sessions.sql` — **ainda não aplicada** no Storm-Breakers.
-- Testes: banco 28 (`npm run test:db`), lógica 7 (`npm test`), tela 6 (`npm run test:e2e`, Supabase simulado).
-  Build ok; lint sem erros nos arquivos novos.
+- Em **Mesa**, escolha a campanha. O mestre pode criar, agendar, iniciar, pausar e encerrar sessões.
+- A sala reúne ficha e diário à esquerda, mapa ao centro e chamada e conversas à direita.
+  No celular, as abas alternam os painéis e mantêm a chamada conectada.
+- O jogador consulta a própria ficha vinculada. O mestre pode consultar as fichas vinculadas à campanha.
+  As rolagens são locais. A ficha completa abre em outra aba.
+- Cada sessão tem seu mapa e suas peças. Imagens enviadas pelo mestre ficam no bucket público
+  de imagens. Qualquer pessoa com o endereço pode abrir a imagem. Não envie material sigiloso.
+- O chat pertence à campanha. Há um canal geral, grupos criados pelo mestre e conversas diretas entre duas pessoas.
+- **Entrar na chamada** começa com microfone e câmera desligados em sessões ativas ou pausadas.
+  **Adicionar música** fica disponível ao mestre. Arquivos de áudio são transmitidos pela chamada
+  sem gravação no Supabase. Cada pessoa regula o volume da trilha.
+- No YouTube, use um link de vídeo. O jogador escolhe **Acompanhar mestre** com o player visível.
+  A reprodução depende de o vídeo permitir incorporação. Para escutar Spotify em grupo, compartilhe
+  o convite de um Jam. Cada pessoa abre o Spotify e precisa de Premium para participar remotamente.
 
-## Como publicar a Fase 04 (precisa de autorização)
-1. Dono cola a migration no SQL Editor do Storm-Breakers.
-2. Push da branch, PR para `main`, teste logado no preview da Vercel, merge.
+## Configuração e verificação
 
-## Bloqueios
-1. **Login com Google**: o dono disse que o erro do Google foi resolvido; os logs de Auth ainda não mostraram um
-   login concluído — confirmar entrando no site. Login por e-mail segue desligado no Supabase.
-2. Supabase MCP sem acesso ao Storm-Breakers: migrations vão como SQL para o dono colar.
-3. Variáveis do LiveKit ainda não estão na Vercel (necessárias na Fase 06).
+O projeto de produção já tem as estruturas de sessões, chat, mapa e autorização da chamada.
+Em ambientes novos com o esquema base do Travellers, aplique as migrações de
+`supabase/migrations` em ordem. A Mesa consulta as fichas em `records` sem atualizar seu conteúdo.
+As tabelas de mensagens, canais, mapas e sessões usam a publicação `supabase_realtime`.
 
-## Fica para as próximas fases
-Canal de texto, chamada, mapa ativo e documentos da sessão; co-mestre e espectador; atualização em tempo real
-do estado da sessão (hoje relê ao voltar para a aba); notificações.
+A Vercel executa `api/livekit/token.js`. O Vite atende a mesma rota no desenvolvimento e na prévia local.
+Configure `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (chave publicável) e `VITE_LIVEKIT_URL` (wss).
+`LIVEKIT_API_KEY` e `LIVEKIT_API_SECRET` ficam exclusivamente no servidor, sem o prefixo `VITE_`.
+Use variáveis de ambiente e nunca inclua credenciais no repositório.
 
-## Próximo
-Fase 05 (chat): canais por campanha, mensagens persistidas, Realtime privado, menções, reações, edição,
-exclusão, moderação básica.
+Execute `npm test`, `npm run test:db`, `npm run lint`, `npm run build` e `npm run test:e2e`.
+O teste do banco usa PGlite e o Playwright simula o Supabase. Para validar o áudio ponta a ponta,
+use duas contas de teste em uma sessão isolada. Confira também a pausa, a saída da chamada, a troca
+de abas e a ausência de reprodução após encerrar a sessão.
+
+## Fora desta entrega
+
+Documentos da sessão, papéis de co-mestre e espectador, neblina de guerra e notificações.

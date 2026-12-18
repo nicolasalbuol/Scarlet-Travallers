@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countAnswers, groupSessions, isoToLocalInput, localInputToIso, statusActions } from "@/features/scarlet-table/lib";
+import { countAnswers, groupReactions, groupSessions, isoToLocalInput, localInputToIso, statusActions } from "@/features/scarlet-table/lib";
 import { TableApiError } from "@/features/scarlet-table/api";
 
 describe("statusActions", () => {
@@ -57,5 +57,21 @@ describe("TableApiError", () => {
   it("reconhece banco sem a migration da Mesa", () => {
     expect(new TableApiError({ code: "PGRST205" }).notInstalled).toBe(true);
     expect(new TableApiError({ code: "P0001", message: "só o mestre controla a sessão" }).notInstalled).toBe(false);
+  });
+});
+
+describe("groupReactions", () => {
+  it("agrupa por emoji, na ordem fixa, e marca as minhas", () => {
+    const rows = [
+      { message_id: "m1", user_id: "eu", emoji: "🎲" },
+      { message_id: "m1", user_id: "ana", emoji: "🎲" },
+      { message_id: "m1", user_id: "ana", emoji: "👍" },
+      { message_id: "m2", user_id: "eu", emoji: "😂" },
+    ];
+    expect(groupReactions(rows, "m1", "eu")).toEqual([
+      { emoji: "👍", count: 1, mine: false },
+      { emoji: "🎲", count: 2, mine: true },
+    ]);
+    expect(groupReactions(null, "m1", "eu")).toEqual([]);
   });
 });

@@ -49,6 +49,19 @@ export function countAnswers(attendance, sessionId) {
   return out;
 }
 
+export const REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🎲"];
+export const MESSAGES_PAGE = 50;
+
+/** Reações de uma mensagem agrupadas: [{ emoji, count, mine }], na ordem de REACTIONS. */
+export function groupReactions(reactions, messageId, myId) {
+  const out = [];
+  for (const emoji of REACTIONS) {
+    const rows = (reactions || []).filter((r) => r.message_id === messageId && r.emoji === emoji);
+    if (rows.length) out.push({ emoji, count: rows.length, mine: rows.some((r) => r.user_id === myId) });
+  }
+  return out;
+}
+
 /** "qua., 10 de dez., 20:00" no horário de quem está vendo. */
 export function formatWhen(iso) {
   if (!iso) return "";

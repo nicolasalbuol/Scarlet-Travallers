@@ -9,6 +9,7 @@ import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import Login from '@/pages/Login';
 import NewPassword from '@/components/NewPassword';
 import { useLocation } from 'react-router-dom';
+import { lazy, Suspense } from 'react';
 
 import AppLayout from '@/components/layout/AppLayout';
 import Home from '@/pages/Home';
@@ -25,9 +26,10 @@ import MasterArea from '@/pages/MasterArea';
 import Magias from '@/pages/Magias';
 import TableLobby from '@/features/scarlet-table/pages/TableLobby';
 import CampaignTable from '@/features/scarlet-table/pages/CampaignTable';
-import SessionRoom from '@/features/scarlet-table/pages/SessionRoom';
 import Sigil from '@/components/fx/Sigil';
 import { useTheme } from '@/lib/theme';
+
+const SessionRoom = lazy(() => import('@/features/scarlet-table/pages/SessionRoom'));
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin, user, recovering } = useAuth();
@@ -68,11 +70,15 @@ const AuthenticatedApp = () => {
         <Route path="/campaigns/:id" element={<CampaignDetail />} />
         <Route path="/table" element={<TableLobby />} />
         <Route path="/table/:campaignId" element={<CampaignTable />} />
-        <Route path="/table/:campaignId/session/:sessionId" element={<SessionRoom />} />
         <Route path="/character/:id" element={<CharacterSheet />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/mestre" element={<MasterArea />} />
       </Route>
+      <Route path="/table/:campaignId/session/:sessionId" element={
+        <Suspense fallback={<div className="grid h-dvh place-items-center"><Sigil size={96} /></div>}>
+          <SessionRoom key={location.pathname} />
+        </Suspense>
+      } />
       <Route path="/character/new" element={<CharacterBuilder />} />
       <Route path="/admin" element={<Admin />} />
       <Route path="/shared/:token" element={<SharedCharacter />} />

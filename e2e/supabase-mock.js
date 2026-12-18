@@ -27,6 +27,8 @@ export async function signIn(page, user = ME) {
  */
 export async function mockSupabase(page, { user = ME, records = [], rpc = {}, rows = {} } = {}) {
   const calls = [];
+  // Tempo real: a conexão fica aberta só dentro do teste, sem chegar ao servidor.
+  await page.routeWebSocket(/supabase.co/, () => {});
   await page.route(/fonts\.(googleapis|gstatic)\.com|media\.base44\.com/, (route) => route.abort());
   await page.route(`${PROJECT}/**`, async (route) => {
     const req = route.request();

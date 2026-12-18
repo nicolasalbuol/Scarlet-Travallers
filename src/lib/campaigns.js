@@ -5,12 +5,12 @@ export function generateInviteCode() {
 }
 
 export function isMaster(campaign, user) {
-  return !!campaign && !!user?.email && campaign.master_email === user.email;
+  return !!user?.email && campaign?.master_email?.toLowerCase() === user.email.toLowerCase();
 }
 
 export function memberOf(campaign, user) {
   if (!campaign || !user?.email) return null;
-  return (campaign.members || []).find((m) => m.user_email === user.email) || null;
+  return (campaign.members || []).find((m) => m.user_email?.toLowerCase() === user.email.toLowerCase()) || null;
 }
 
 export function isMember(campaign, user) {

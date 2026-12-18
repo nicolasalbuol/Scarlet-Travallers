@@ -12,6 +12,7 @@ import { answerAttendance, listAttendance, listSessions } from "@/features/scarl
 import { countAnswers, formatWhen, groupSessions } from "@/features/scarlet-table/lib";
 import { AttendanceButtons, LoadError, StatusBadge, TableHeader } from "@/features/scarlet-table/components/ui";
 import SessionFormDialog from "@/features/scarlet-table/components/SessionFormDialog";
+import ChannelsArea from "@/features/scarlet-table/components/ChannelsArea";
 
 export default function CampaignTable() {
   const { campaignId } = useParams();
@@ -133,6 +134,11 @@ export default function CampaignTable() {
       {open.length > 0 && section("st-open", "Em andamento", open, "")}
       {section("st-upcoming", "Agendadas", upcoming, master ? "Nenhuma sessão agendada. Crie a próxima em \"Nova sessão\"." : "Nenhuma sessão agendada pelo mestre.")}
       {section("st-history", "Histórico", history, "Nenhuma sessão encerrada ainda.")}
+
+      <section aria-labelledby="st-channels" className="mb-8">
+        <h2 id="st-channels" className="font-cinzel text-sm tracking-[0.2em] uppercase text-muted-foreground mb-3">Canais</h2>
+        <ChannelsArea campaignId={campaignId} userId={user?.id} master={master} />
+      </section>
 
       <p className="text-xs text-muted-foreground">
         <Link to={`/campaigns/${campaignId}`} className="text-primary underline-offset-4 hover:underline">Página da campanha</Link>
